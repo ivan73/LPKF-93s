@@ -32,6 +32,8 @@ def main():
     ap.add_argument('--overlap', type=float, default=d.overlap, help='Mindestüberlappung der Kanäle (0..0.9)')
     ap.add_argument('--rubout-tool', default=d.rubout_tool, help='"" = kein Ausräumen')
     ap.add_argument('--rubout-overlap', type=float, default=d.rubout_overlap)
+    ap.add_argument('--rubout-into-iso', type=float, default=d.rubout_into_iso,
+                    help='mm, so weit überlappt das Ausräumen den äußeren Isolationskanal (Standard 0.1)')
     ap.add_argument('--cut-tool', default=d.cut_tool)
     ap.add_argument('--tabs', type=int, default=d.tabs)
     ap.add_argument('--tab-width', type=float, default=d.tab_width)
@@ -50,7 +52,7 @@ def main():
                       drills=[(rd(f), True) for f in a.drill] + [(rd(f), False) for f in a.drill_npth],
                       mask_top=rd(a.mask_top), mask_bottom=rd(a.mask_bottom))
     opt = core.Options(iso_tool=a.iso_tool, iso_width=a.iso_width, pad_width=a.pad_width, sliver_width=a.sliver_width, passes=a.passes, overlap=a.overlap, rubout_tool=a.rubout_tool,
-                       rubout_overlap=a.rubout_overlap, cut_tool=a.cut_tool, tabs=a.tabs, tab_width=a.tab_width,
+                       rubout_overlap=a.rubout_overlap, rubout_into_iso=a.rubout_into_iso, cut_tool=a.cut_tool, tabs=a.tabs, tab_width=a.tab_width,
                        hole_router=a.hole_router, marking=not a.no_marking, mark_tool=a.mark_tool,
                        drill_map={core.dkey(float(k)): v.strip() for k, v in (m.split('=', 1) for m in a.drill_map)}, user=a.user)
     res = core.generate(inp, opt, a.template)

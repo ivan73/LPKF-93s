@@ -202,6 +202,7 @@ def _build(jid, body):
         passes=num('passes', int, 1, 20, dflt.passes),
         overlap=num('overlap', float, 0.0, 0.9, dflt.overlap),
         rubout_tool=o.get('rubout_tool', dflt.rubout_tool) if o.get('rubout', True) else '',
+        rubout_into_iso=num('rubout_into_iso', float, 0.0, 1.0, dflt.rubout_into_iso),
         cut_tool=o.get('cut_tool') or dflt.cut_tool,
         tabs=num('tabs', int, 0, 12, dflt.tabs),
         tab_width=num('tab_width', float, 0.2, 5.0, dflt.tab_width),

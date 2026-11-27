@@ -22,6 +22,7 @@ class Options:
     overlap: float = 0.3       # Mindestüberlappung benachbarter Kanäle (Anteil des Fräserdurchmessers)
     rubout_tool: str = 'End Mill 1.0 mm (39 mil)'      # '' = kein Ausräumen
     rubout_overlap: float = 0.2
+    rubout_into_iso: float = 0.1   # mm, so weit fährt der Ausräumfräser in den äußeren Isolationskanal hinein
     cut_tool: str = 'End Mill 2.0 mm (79 mil) long'
     cut_in_tool: str = 'Contour Router 1.0 mm (39 mil)'      # DXF: Ausschnitte (CuttingInside)
     engrave_tool: str = 'Universal Cutter 0.2 mm (8 mil)'    # DXF: Gravur
@@ -261,7 +262,7 @@ def channel_plan(d_tool, width=0.0, overlap=0.3, passes=1):
                 overlap=(1 - step / d_tool) if n > 1 else None)
 
 
-def isolation(copper, board, d_tool, offsets, d_rub, rub_overlap, progress=None):
+def isolation(copper, board, d_tool, offsets, d_rub, rub_overlap, progress=None, rub_into=0.1):
     """(Isolationsbahnen, Ausräumbahnen) in mm.
     Ringe werden je Kupferinsel gebildet und nur dort gekappt, wo sie fremdes Kupfer
     anfressen würden – so bleibt auch bei Abstand == Fräserdurchmesser die Trennbahn erhalten.
@@ -296,9 +297,12 @@ def isolation(copper, board, d_tool, offsets, d_rub, rub_overlap, progress=None)
     if d_rub:
         R = d_rub / 2
         iso_w = offsets[-1] + r
-        # Mittelpunktsbereich des Ausräumfräsers: Schneide endet am Außenrand des Isolationskanals,
-        # über den Platinenrand darf er hinaus (dort wird ohnehin weggefräst)
-        area = board.buffer(R * 0.9, 16).difference(copper.buffer(iso_w + R, 24))
+        # Mittelpunktsbereich des Ausräumfräsers: Schneide reicht 'rub_into' mm in den äußeren Isolationskanal
+        # hinein (sonst bleibt bei nur tangierenden Bahnen ein Haarstreifen stehen, z. B. weil der V-förmige
+        # Universal Cutter bei geringer Tiefe schmaler fräst als nominal). Nie näher ans Kupfer als bis zur
+        # Mitte des äußersten Kanals. Über den Platinenrand darf er hinaus (dort wird ohnehin weggefräst).
+        edge = max(iso_w - max(rub_into, 0.0), offsets[-1])
+        area = board.buffer(R * 0.9, 16).difference(copper.buffer(edge + R, 24))
         area = area.buffer(-0.01).buffer(0.01)
         stepR = d_rub * (1 - rub_overlap)
         prog(0.88, 'Ausräumen')
@@ -502,7 +506,11 @@ def generate(inp: Inputs, opt: Options = None, template=TEMPLATE, progress=None)
             marks.append(dict(side=side, x=round(x, 3), y=round(y, 3), text=text, kind='eng'))
         sp(0.05, '%s: Abstände prüfen' % side)
         iso, rub = isolation(copper, board, d_iso, plan['offsets'], d_rub, opt.rubout_overlap,
-                             progress=lambda f, t: sp(0.08 + 0.62 * f, '%s: %s' % (side, t)))
+                             progress=lambda f, t: sp(0.08 + 0.62 * f, '%s: %s' % (side, t)),
+                             rub_into=opt.rubout_into_iso)
+        if d_rub:
+            ov = min(max(opt.rubout_into_iso, 0.0), plan['width'] - plan['offsets'][-1])
+            log.append('  Ausräumen überlappt die Isolation um %.2f mm' % ov)
         if opt.pad_width and opt.pad_width > plan['width'] + 1e-6:
             pads, src = pad_regions(copper, mask, holes_all)
             pplan = channel_plan(d_iso, opt.pad_width, opt.overlap)

@@ -101,6 +101,7 @@ Einseitig: nur `--bottom` (oder nur `--top`). Nicht durchkontaktierte Bohrungen:
 | `--pad-width` | 0 (aus) | Pad-Freistellung: um Lötpads so breit freifräsen (mm) |
 | `--mask-top` / `--mask-bottom` | – | Lötstoppmaske, daraus werden die Pads erkannt |
 | `--rubout-tool` | `End Mill 1.0 mm (39 mil)` | Freie Flächen ausräumen, `""` = aus |
+| `--rubout-into-iso` | `0.1` | mm, so weit fährt das Ausräumen in den äußeren Isolationskanal hinein |
 | `--cut-tool` | `End Mill 2.0 mm (79 mil) long` | Außenkontur |
 | `--tabs` / `--tab-width` | 0 / 1.0 mm | Haltestege mittig auf den längsten Kanten |
 | `--hole-router` | `Contour Router 2.0 mm (79 mil)` | Bohrungen > 2,4 mm werden kreisförmig gefräst |
@@ -177,6 +178,14 @@ Zwischen zwei Isolationskanälen bleiben oft schmale Kupferstreifen stehen, die 
 „Reststreifen schmaler als … mm wegfräsen“ (Standard 0,5 mm) wird alles verbleibende Kupfer unter dieser Breite
 zusätzlich mit dem Isolierfräser abgefahren. Leiterbahnen und Pads werden nie berührt, die Prüfung kontrolliert das.
 Kommandozeile: `--sliver-width 0.5`.
+
+### Übergang Isolation – Ausräumen
+
+Der Ausräumfräser fährt standardmäßig 0,1 mm in den äußersten Isolationskanal hinein (Weboberfläche:
+„überlappt Isolation um … mm“). Würden sich die Bahnen nur berühren, bliebe dort ein Haarstreifen Kupfer stehen,
+sobald der Isolierfräser etwas schmaler fräst als nominal. Das passiert beim V-förmigen Universal Cutter schon,
+wenn er ein paar Hundertstel zu wenig tief eintaucht. Näher als bis zur Mitte des äußersten Isolationskanals
+kommt der Ausräumfräser dem Kupfer nie.
 
 ### Problemstellen anzeigen
 

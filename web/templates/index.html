@@ -240,6 +240,9 @@ section.history td,section.history th{padding:7px 10px}
         <label class="pcb" for="o_rub">Ausräumen</label>
         <div class="row2 pcb"><input type="checkbox" id="o_rub" checked>
           <select id="o_rubtool" style="flex:1">{% for t in tools['MillingTop'] %}<option{% if t==defaults.rubout_tool %} selected{% endif %}>{{t}}</option>{% endfor %}</select></div>
+        <span class="pcb"></span>
+        <div class="row2 pcb"><span class="hint" style="margin:0">überlappt Isolation um</span>
+          <input type="number" id="o_rubinto" min="0" max="1" step="0.05" value="{{ defaults.rubout_into_iso }}" style="width:5.5em"> mm</div>
 
         <label for="o_cut">Kontur</label>
         <select id="o_cut">{% for t in tools['CuttingOutside'] %}<option{% if t==defaults.cut_tool %} selected{% endif %}>{{t}}</option>{% endfor %}</select>
@@ -350,7 +353,7 @@ function readOpts(){
   return { iso_tool:$('#o_iso').value, iso_width:+$('#o_width').value, overlap:(+$('#o_overlap').value)/100,
     pads:$('#o_pads').checked, pad_width:+$('#o_padw').value,
     slivers:$('#o_sliv').checked, sliver_width:+$('#o_slivw').value,
-    rubout:$('#o_rub').checked,
+    rubout:$('#o_rub').checked, rubout_into_iso:+$('#o_rubinto').value,
     rubout_tool:$('#o_rubtool').value, cut_tool:$('#o_cut').value, tabs:+$('#o_tabs').value,
     tab_width:+$('#o_tabw').value, marking:$('#o_mark').checked, mark_tool:$('#o_marktool').value,
     cut_in_tool:$('#o_cutin').value, engrave_tool:$('#o_engr').value, dxf_layers: Dxf.ops(), dxf_unit: Dxf.unit(),
@@ -364,6 +367,7 @@ function writeOpts(o){
   else if(o.passes && o.overlap!==undefined){ const d=TOOL_DIA[o.iso_tool]||0.2; set('#o_width',+(d+(o.passes-1)*d*(1-o.overlap)).toFixed(3)); }
   if(o.overlap!==undefined && o.overlap!==null) set('#o_overlap',Math.round(o.overlap*100));
   if(o.rubout_tool) set('#o_rubtool',o.rubout_tool);
+  if(o.rubout_into_iso!==undefined) set('#o_rubinto',o.rubout_into_iso);
   if(o.pads!==undefined) set('#o_pads',o.pads); else if(o.pad_width!==undefined) set('#o_pads',o.pad_width>0);
   if(o.pad_width) set('#o_padw',o.pad_width);
   if(o.slivers!==undefined) set('#o_sliv',o.slivers); else if(o.sliver_width!==undefined) set('#o_sliv',o.sliver_width>0);
