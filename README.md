@@ -23,6 +23,11 @@ Getestet mit Shapely 1.8 (Raspberry Pi OS Bookworm) und 2.x.
 Danach läuft die Seite unter `http://<IP-des-Pi>:8093` und startet beim Booten automatisch.
 Aufträge liegen in `data/` (die letzten 60 werden behalten, `LPKF_KEEP` ändert das).
 
+Oben rechts erscheint der Knopf **Plotter-Steuerung**, sobald die Seite der Plotter-Steuerung
+([LPKF-93s-control](https://github.com/ivan73/LPKF-93s-control)) erreichbar ist – standardmäßig auf demselben
+Rechner unter Port 8094. Andere Adresse: `LPKF_CONTROL=http://192.168.1.50:8094` in `deploy/lpkf-93s.service`,
+leer lassen blendet den Knopf ganz aus. Die Erreichbarkeit wird alle 20 s neu geprüft.
+
 Aktualisieren: `git pull && sudo systemctl restart lpkf-93s`
 
 ### Ablauf auf der Seite

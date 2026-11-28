@@ -2,7 +2,8 @@
 """Weboberfläche für gerber2lmd – läuft z.B. auf einem Raspberry Pi im Schulnetz.
 
 Start:  python3 web/app.py            (Port 8093, alle Schnittstellen)
-Umgebungsvariablen: LPKF_PORT, LPKF_HOST, LPKF_DATA (Ablage der Aufträge), LPKF_KEEP (Anzahl Aufträge)
+Umgebungsvariablen: LPKF_PORT, LPKF_HOST, LPKF_DATA (Ablage der Aufträge), LPKF_KEEP (Anzahl Aufträge),
+LPKF_CONTROL (Adresse der Plotter-Steuerung: ':8094' = gleicher Rechner Port 8094, oder volle URL, leer = kein Knopf)
 """
 import io, json, os, re, shutil, sys, threading, time, uuid, zipfile
 from dataclasses import asdict
@@ -70,7 +71,7 @@ def short_name(s, maxlen=24):
 def index():
     return render_template('index.html', tools=core.tool_choices(), tool_dia=core.tool_diameters(),
                            defaults=asdict(core.Options()),
-                           roles=detect.ROLES)
+                           roles=detect.ROLES, control=os.environ.get('LPKF_CONTROL', ':8094'))
 
 
 @app.get('/api/jobs')

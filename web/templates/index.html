@@ -26,6 +26,8 @@ header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:18px 24
 header h1{font:600 26px/1.1 var(--sans);letter-spacing:.01em;margin:0}
 header p{margin:0;color:var(--muted)}
 header .spacer{flex:1}
+header .btn.ctl{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+header .btn.ctl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
 main{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;padding:8px 24px 24px;align-items:start}
 @media (max-width:900px){main{grid-template-columns:1fr;padding:8px 16px 16px} header{padding:14px 16px 6px}}
 
@@ -186,6 +188,7 @@ section.history td,section.history th{padding:7px 10px}
   <h1>ProtoMat 93S Fräsdaten</h1>
   <p>Gerber und Bohrdaten aus Fusion oder EAGLE rein, LMD für BoardMaster raus.</p>
   <span class="spacer"></span>
+  <a id="ctlLink" class="btn ctl hide" href="#" title="Zur Plotter-Steuerung wechseln (erreichbar)">Plotter-Steuerung</a>
   <button id="newJob" class="hide">Neuer Auftrag</button>
 </header>
 
@@ -1022,6 +1025,23 @@ $('#drop').onkeydown = e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault()
 $('#file').onchange = e=>{ upload([...e.target.files]); e.target.value=''; };
 $('#go').onclick = generate;
 $('#newJob').onclick = ()=>location.reload();
+
+// ---------- Knopf zur Plotter-Steuerung (LPKF-93s-control), nur wenn deren Seite erreichbar ist
+(()=>{
+  const cfg = {{ control|tojson }};
+  if(!cfg) return;
+  const url = cfg.startsWith(':') ? `${location.protocol}//${location.hostname}${cfg}/` : cfg;
+  const a = $('#ctlLink'); a.href = url;
+  async function probe(){
+    try{
+      const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 3000);
+      await fetch(url, {mode:'no-cors', cache:'no-store', signal:ctl.signal});   // Antwort egal, Hauptsache erreichbar
+      clearTimeout(t); a.classList.remove('hide');
+    }catch(e){ a.classList.add('hide'); }
+  }
+  probe(); setInterval(probe, 20000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) probe(); });
+})();
 ['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{ e.preventDefault(); $('#drop').classList.add('over'); }));
 ['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{ e.preventDefault(); if(ev==='drop'||!e.relatedTarget) $('#drop').classList.remove('over'); }));
 document.addEventListener('drop',e=>{ if(e.dataTransfer.files.length) upload([...e.dataTransfer.files]); });
