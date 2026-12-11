@@ -158,10 +158,25 @@ Phasen- und Werkzeugtabelle stammen aus einer CircuitCAM-4.0-Datei der LBS Meran
 * Bohrungen, die größer als der größte Bohrer und zu klein für den Fräser sind
 * zu dünner Restring durch eine gewählte Bohrerzuordnung
 * Kupfer außerhalb des Platinenumrisses
+* sehr große kupferfreie Flächen (über 60 % der Platine), die mit dem End Mill ausgeräumt würden – meist fehlt dann
+  die Massefläche im Gerber-Export (siehe unten)
 
 Ist alles sauber, startet die Berechnung sofort. Sonst zeigt die Seite die Befunde (anklickbar auf der Platine) und schlägt
 bei Engstellen den größten Isolierfräser vor, der überall durchpasst („übernehmen und neu prüfen“).
 Gerechnet wird dann erst nach **Trotzdem berechnen**.
+
+### Massefläche fehlt im Gerber
+
+Das Programm kennt nur, was in den Gerber-Dateien steht: Alles, was dort kein Kupfer ist, wird isoliert und
+(mit „Ausräumen“) weggefräst. Fehlt die Massefläche im Export, wird sie also ausgeräumt. In Fusion/EAGLE passiert
+das, wenn das Polygon keinem Signal zugeordnet ist (Polygon ohne Name bzw. „N$…“, mit *Orphans* aus wird es beim
+Berechnen ganz entfernt). Abhilfe:
+
+1. Polygon mit **NAME** dem Signal **GND** zuordnen (oder mit der Masseleitung verbinden).
+2. **Ratsnest** ausführen – das Polygon muss gefüllt dargestellt werden, nicht nur als gestrichelter Rand.
+3. CAM neu exportieren. Prüfen: Die Kupferdatei (`.cmp`/`.sol`) ist dann deutlich größer.
+
+Soll das freie Kupfer nur stehen bleiben (ohne Verbindung zu GND), genügt es, „Ausräumen“ abzuschalten.
 
 ### Fortschritt
 

@@ -680,6 +680,20 @@ def precheck(inp: Inputs, opt: Options = None, template=TEMPLATE):
                     d = p.distance(ps[j])
                     if d > 0 and (min_gap is None or d < min_gap):
                         min_gap = d
+        # Große Freiflächen: meist fehlt die Massefläche im Gerber-Export (Polygon ohne Signal oder nicht berechnet)
+        if opt.rubout_tool:
+            shell = Polygon(board.exterior)
+            free = shell.difference(cu.buffer(max(opt.iso_width, d_iso) + 0.5, 8))
+            if shell.area > 0 and free.area > 1500 and free.area / shell.area > 0.6:
+                _, d_rub = tool_of(P[key], opt.rubout_tool)
+                minutes = free.area / (d_rub * (1 - opt.rubout_overlap)) / 8.0 / 60   # ~8 mm/s Vorschub
+                q = max(polys(free), key=lambda p: p.area).representative_point()
+                items.append(dict(level='hinweis', side=side, x=round(q.x, 3), y=round(q.y, 3),
+                                  text='%s: %.0f %% der Platine sind kupferfrei und werden ausgeräumt (%.0f cm², ca. %.0f min mit %s). '
+                                       'Fehlt eine Massefläche? Sie ist nicht in der Gerber-Datei – in Fusion/EAGLE das Polygon '
+                                       'einem Signal zuordnen (NAME → GND), „Ratsnest“ ausführen und neu exportieren. '
+                                       'Soll das Kupfer nur stehen bleiben, „Ausräumen“ abschalten.'
+                                       % (side, 100 * free.area / shell.area, free.area / 100, minutes, opt.rubout_tool)))
         outside = cu.difference(Polygon(board.exterior).buffer(0.01))
         if outside.area > 0.05:
             q = outside.representative_point()
