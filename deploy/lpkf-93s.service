@@ -10,6 +10,8 @@ WorkingDirectory=@DIR@
 Environment=LPKF_PORT=8093
 # Knopf zur Plotter-Steuerung: ':8094' = gleicher Rechner, volle URL möglich, leer = ohne Knopf
 Environment=LPKF_CONTROL=:8094
+# Fertige LMD zusätzlich in diesem Ordner ablegen (Standard ~/LMD des Dienstbenutzers, leer = aus)
+#Environment=LPKF_SAVE_DIR=/home/@USER@/LMD
 Environment=LPKF_DATA=@DIR@/data
 Environment=MPLCONFIGDIR=@DIR@/data/.mpl
 ExecStart=/usr/bin/python3 @DIR@/web/app.py

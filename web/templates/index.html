@@ -27,6 +27,7 @@ header h1{font:600 26px/1.1 var(--sans);letter-spacing:.01em;margin:0}
 header p{margin:0;color:var(--muted)}
 header .spacer{flex:1}
 header .btn.ctl{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+body:not(.ctl-ok) .ctlonly{display:none}
 header .btn.ctl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
 main{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px;padding:8px 24px 24px;align-items:start}
 @media (max-width:900px){main{grid-template-columns:1fr;padding:8px 16px 16px} header{padding:14px 16px 6px}}
@@ -548,6 +549,10 @@ function showResult(j){
         return m ? `<p class="spot" role="button" tabindex="0" data-side="${m.side}" data-x="${m.x}" data-y="${m.y}">${esc(w)} <span class="show">zeigen</span></p>` : `<p>${esc(w)}</p>`; }).join('')}</div>`:''}
     <div class="dl">
       <a class="btn primary" href="job/${j.id}/download" id="dlBtn">${esc(j.lmd_name)} herunterladen</a>
+      <button type="button" class="btn ctlonly" id="sendBtn" data-id="${j.id}">An Plotter-Steuerung senden</button>
+      ${j.saved_path?`<p class="hint" style="margin:0">Auf dem Server gespeichert: <code>${esc(j.saved_path)}</code></p>`:''}
+      ${j.save_error?`<p class="err" style="display:block;margin:0">${esc(j.save_error)}</p>`:''}
+      <p class="hint" id="sendMsg" style="margin:0" aria-live="polite"></p>
       <div class="name"><label for="lmdName">Dateiname</label><input id="lmdName" type="text" value="${esc(j.lmd_name.replace(/\.LMD$/i,''))}">.LMD</div>
       <p class="hint" style="margin:0">Namen ändern und „LMD erzeugen“ erneut drücken. Für alte BoardMaster-Versionen kurz halten.</p>
     </div>
@@ -1025,6 +1030,16 @@ $('#drop').onkeydown = e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault()
 $('#file').onchange = e=>{ upload([...e.target.files]); e.target.value=''; };
 $('#go').onclick = generate;
 $('#newJob').onclick = ()=>location.reload();
+document.addEventListener('click', async e=>{
+  const b = e.target.closest('#sendBtn'); if(!b) return;
+  const m = $('#sendMsg'); b.disabled = true; m.className='hint'; m.textContent = 'Sende …';
+  try{
+    const r = await fetch(`api/job/${b.dataset.id}/send`, {method:'POST'});
+    const j = await r.json(); if(!r.ok) throw new Error(j.error || r.statusText);
+    m.innerHTML = `${esc(j.name)} liegt jetzt in der Plotter-Steuerung. <a href="${esc($('#ctlLink').href)}">Dorthin wechseln</a>`;
+  }catch(err){ m.className='err'; m.style.display='block'; m.textContent = err.message; }
+  b.disabled = false;
+});
 
 // ---------- Knopf zur Plotter-Steuerung (LPKF-93s-control), nur wenn deren Seite erreichbar ist
 (()=>{
@@ -1036,8 +1051,8 @@ $('#newJob').onclick = ()=>location.reload();
     try{
       const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 3000);
       await fetch(url, {mode:'no-cors', cache:'no-store', signal:ctl.signal});   // Antwort egal, Hauptsache erreichbar
-      clearTimeout(t); a.classList.remove('hide');
-    }catch(e){ a.classList.add('hide'); }
+      clearTimeout(t); a.classList.remove('hide'); document.body.classList.add('ctl-ok');
+    }catch(e){ a.classList.add('hide'); document.body.classList.remove('ctl-ok'); }
   }
   probe(); setInterval(probe, 20000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) probe(); });

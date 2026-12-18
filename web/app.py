@@ -3,7 +3,8 @@
 
 Start:  python3 web/app.py            (Port 8093, alle Schnittstellen)
 Umgebungsvariablen: LPKF_PORT, LPKF_HOST, LPKF_DATA (Ablage der Aufträge), LPKF_KEEP (Anzahl Aufträge),
-LPKF_CONTROL (Adresse der Plotter-Steuerung: ':8094' = gleicher Rechner Port 8094, oder volle URL, leer = kein Knopf)
+LPKF_CONTROL (Adresse der Plotter-Steuerung: ':8094' = gleicher Rechner Port 8094, oder volle URL, leer = kein Knopf),
+LPKF_SAVE_DIR (fertige LMD zusätzlich dort ablegen, Standard ~/LMD, leer = nicht ablegen)
 """
 import io, json, os, re, shutil, sys, threading, time, uuid, zipfile
 from dataclasses import asdict
@@ -15,6 +16,29 @@ from lpkf93s import core, check, detect, preview, dxf  # noqa: E402
 
 DATA = os.path.abspath(os.environ.get('LPKF_DATA', os.path.join(os.path.dirname(__file__), '..', 'data')))
 KEEP = int(os.environ.get('LPKF_KEEP', '60'))
+SAVE_DIR = os.path.expanduser(os.environ.get('LPKF_SAVE_DIR', '~/LMD').strip())
+CONTROL = os.environ.get('LPKF_CONTROL', ':8094').strip()
+
+
+def _save_copy(lmd, name):
+    """Fertige LMD unter ihrem Namen im Ablageordner speichern (gleicher Name wird überschrieben)."""
+    if not SAVE_DIR:
+        return None, None
+    try:
+        os.makedirs(SAVE_DIR, exist_ok=True)
+        p = os.path.join(SAVE_DIR, os.path.basename(name))
+        with open(p + '.part', 'wb') as f:
+            f.write(lmd)
+        os.replace(p + '.part', p)
+        return p, None
+    except OSError as e:
+        return None, 'LMD konnte nicht in %s gespeichert werden: %s' % (SAVE_DIR, e.strerror or e)
+
+
+def _control_base():
+    if not CONTROL:
+        return None
+    return ('http://127.0.0.1' + CONTROL) if CONTROL.startswith(':') else CONTROL.rstrip('/')
 JOBS = os.path.join(DATA, 'jobs')
 os.makedirs(JOBS, exist_ok=True)
 
@@ -294,6 +318,7 @@ def _run_job(jid, inp, opt, roles, lmd_name):
 
         jd = os.path.join(JOBS, jid)
         with open(os.path.join(jd, 'result.LMD'), 'wb') as f: f.write(res.lmd)
+        saved_path, save_error = _save_copy(res.lmd, lmd_name)
         cu_json = _copper_json(res.copper)
         with open(os.path.join(jd, 'copper.json'), 'w') as f:
             json.dump(cu_json, f, separators=(',', ':'))
@@ -305,7 +330,8 @@ def _run_job(jid, inp, opt, roles, lmd_name):
             fm['role'] = roles.get(fm['name'], fm['role'])
         meta.update(status='fertig', lmd_name=lmd_name, sides=sides, kind='dxf' if isinstance(inp, dict) else 'pcb', options=dict(asdict(opt), **({'dxf_layers': inp['layer_ops'], 'dxf_unit': inp['unit']} if isinstance(inp, dict) else {})), log=res.log, warnings=res.warnings,
                     verify=[dict(ok=g, text=t, loc=l) for g, t, l in lines], verify_ok=ok, stats=res.stats,
-                    marks=res.marks, seconds=round(time.time() - t0, 1), error=None)
+                    marks=res.marks, seconds=round(time.time() - t0, 1), error=None,
+                    saved_path=saved_path, save_error=save_error)
         save_meta(jid, meta)
         _set_progress(jid, state='fertig', frac=1.0, text='fertig')
 
@@ -390,6 +416,38 @@ def job_download(jid):
     p = os.path.join(job_dir(jid), 'result.LMD')
     if not os.path.exists(p): abort(404)
     return send_file(p, mimetype='application/octet-stream', as_attachment=True, download_name=meta['lmd_name'])
+
+
+@app.post('/api/job/<jid>/send')
+def job_send(jid):
+    """Fertige LMD an die Plotter-Steuerung (LPKF-93s-control) übergeben – sie erscheint dort als Auftrag."""
+    import urllib.request, urllib.error
+    meta = load_meta(jid)
+    p = os.path.join(job_dir(jid), 'result.LMD')
+    base = _control_base()
+    if not base:
+        return jsonify(error='Keine Plotter-Steuerung eingestellt (LPKF_CONTROL)'), 400
+    if not os.path.exists(p):
+        return jsonify(error='Noch keine LMD erzeugt'), 404
+    name = meta.get('lmd_name') or 'auftrag.LMD'
+    bnd = uuid.uuid4().hex
+    body = (('--%s\r\nContent-Disposition: form-data; name="file"; filename="%s"\r\n'
+             'Content-Type: application/octet-stream\r\n\r\n' % (bnd, name)).encode()
+            + open(p, 'rb').read() + ('\r\n--%s--\r\n' % bnd).encode())
+    req = urllib.request.Request(base + '/api/job', data=body, method='POST',
+                                 headers={'Content-Type': 'multipart/form-data; boundary=' + bnd})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            ans = json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        try: msg = json.loads(e.read()).get('error')
+        except Exception: msg = None
+        return jsonify(error='Plotter-Steuerung lehnt ab: %s' % (msg or e)), 502
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return jsonify(error='Plotter-Steuerung unter %s nicht erreichbar (%s)' % (base, getattr(e, 'reason', e))), 502
+    if not ans.get('ok'):
+        return jsonify(error='Plotter-Steuerung: %s' % (ans.get('error') or 'unbekannte Antwort')), 502
+    return jsonify(ok=True, name=name)
 
 
 @app.post('/api/job/<jid>/delete')

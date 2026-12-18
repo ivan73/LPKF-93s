@@ -28,6 +28,15 @@ Oben rechts erscheint der Knopf **Plotter-Steuerung**, sobald die Seite der Plot
 Rechner unter Port 8094. Andere Adresse: `LPKF_CONTROL=http://192.168.1.50:8094` in `deploy/lpkf-93s.service`,
 leer lassen blendet den Knopf ganz aus. Die Erreichbarkeit wird alle 20 s neu geprüft.
 
+**LMD auf dem Server:** Jede fertige LMD wird zusätzlich unter ihrem Namen in `~/LMD` des Dienstbenutzers
+gespeichert (gleicher Name wird überschrieben). Anderer Ordner: `LPKF_SAVE_DIR=/pfad` in
+`deploy/lpkf-93s.service`, leer = nicht speichern. Läuft die Plotter-Steuerung auf demselben Rechner, diesen Ordner
+dort unter *Einstellungen → Ordner mit LMD-Dateien* eintragen – dann stehen die Dateien direkt in ihrer Auswahlliste.
+
+**An Plotter-Steuerung senden:** Ist die Steuerung erreichbar, übergibt dieser Knopf die LMD direkt an sie
+(sie erscheint dort als Auftrag). Das geht auch, wenn beide Programme auf verschiedenen Rechnern laufen
+(`LPKF_CONTROL` mit voller Adresse).
+
 Aktualisieren: `git pull && sudo systemctl restart lpkf-93s`
 
 ### Ablauf auf der Seite
